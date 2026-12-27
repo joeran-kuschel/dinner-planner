@@ -48,6 +48,30 @@ updates the row of this week that the page already reads as that line instead of
 "shallot" leaves the week and the line is "shallots|" again (the same happens to any key when a recipe's ingredient is renamed). Nothing is lost or ticked by accident: the line is
 unticked, and the row waits under its key. Folding on the ending alone would not have this, but it could not tell "olives" (olive) from "leaves" (leaf), or cut "Wein" and "Kuchen" safely.
 
+## Words that change nothing
+
+`lib/ingredients/wording.ts` and `plain-name.ts` (#73, step A) let a name count as the plain one:
+
+- size and ripeness words ("large", "mittelgroße", "ripe") and fillers ("aus der Mühle", "to taste", "plus extra …");
+- preparation words ("minced", "gehackte"), only for the produce groups in `PREPARED_AT_HOME`, since chopped tomatoes and
+  minced beef are bought that way;
+- hyphens, spaces and chilli/chile/chili (`spellingKey`); of two spellings on the list the first in order stands for both;
+- "kosher salt" is in the dictionary as salt.
+
+A word is dropped only when what is left is known: a dictionary name, a name on the page, or what two entries on the page
+share. So a lone "large quince" stays as typed. Words that change the purchase (fresh, dried, ground, smoked, frozen,
+colours) are never dropped, and a name in `GroceryKeepSeparate` is left alone. When no entry is the plain name, the line
+takes its shortest spelling.
+
+A merge saved for a name these rules now join with another ("small tomatoes", "beluga-linsen", "kosher salt") stays with that
+spelling and does not move the plain name; a merge **into** such a name goes to where that name is counted now, unless the
+name is merged on itself. A pantry staple covers the plain name and its spellings ("minced garlic" also hides garlic).
+
+Nothing stored is rewritten, but rows that now share a key are read as one line (see below): a tick or a deletion saved for
+"onion" then applies to "large onion" too, and adding "2 small onion" by hand after "3 large onion" updates that one entry,
+as "Zwiebel" after "onion" always has. Listing the **plain** name separately also leaves the longer spellings apart from the
+dictionary's other names.
+
 ## What a line combines
 
 `aggregateIngredients` records the typed spellings that went into a line, by their normalised form (recipe ingredients and hand-added entries).
@@ -148,5 +172,6 @@ dictionary (`PLAIN_NAMES`) the unit is the typed one, so only the units named ex
 
 ## Not done yet (#73)
 
-Stage 3 (suggesting a merge where the app is not sure, with "Merge" and "Keep separate") is separate. Stage 2 is done: the dictionary, the
+Stage 3 (suggesting a merge where the app is not sure, with "Merge" and "Keep separate") is separate; of it, only the certain
+wording rules above ("Words that change nothing") are done. Stage 2 is done: the dictionary, the
 unit table, the plural rule, the spellings a line combines and the names kept apart.

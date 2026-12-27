@@ -85,8 +85,9 @@ page is closed until wanted; its summary says how many lines it hides this week 
   characters.
 - Each staple is a chip with a ✕ that removes it ("Remove salt from the pantry staples").
 - A line is hidden when its **name** is a staple: the unit does not matter ("1 tsp salt" and "salt to taste" are both
-  salt), but a part of a name does not count: the staple "oil" does not hide "olive oil". The staples are the same for every
-  week.
+  salt), but a part of a name does not count: the staple "oil" does not hide "olive oil". Words that change nothing do not
+  count either: a staple "minced garlic" or "large onion" hides all garlic or onions (see "Same ingredient, one line"). The
+  staples are the same for every week.
 - Lines you added by hand are never hidden, also when one has the same name and unit as a line from the plan (the page
   shows those as one line, with the amounts added up, see "Same ingredient, one line").
 - At 200 staples the field and **Add** are switched off, with the note "The list is full: 200 staples. Remove one to add
@@ -175,6 +176,12 @@ grams or millilitres; only g and kg, and ml and l, share a line. Details and the
 A name the dictionary does not know also joins its plural: "Quinces" and "quince" in two recipes are one line, shown under the singular.
 That happens only when both are on the list (a recipe or a hand-added entry of that week, or one carried over), so a name that merely
 ends like a plural ("Kuchen", "Wein") is never cut. It knows only regular endings, English (-s, -es, -ies, -ves) and German (-n, -e).
+
+Words that change nothing do not split a line: "large onion" and "onion", "minced garlic" and "garlic", "Pfeffer aus der
+Mühle" and "Pfeffer", "kosher salt" and "salt", "Beluga-Linsen" and "beluga linsen", "chilli" and "chili". The line then
+reads as the plain name, so the size is not on the list. Fresh and dried stay separate lines, as do colours ("braune
+Champignons") and things bought prepared (chopped tomatoes, minced beef). **List separately** undoes it for a line. A
+pantry staple covers the plain name too, and adding the same thing by hand in other words updates the entry you added before.
 
 ### What a line combines
 

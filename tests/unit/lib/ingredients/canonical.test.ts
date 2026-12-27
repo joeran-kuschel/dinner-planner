@@ -459,3 +459,107 @@ describe("rules and the fold", () => {
     expect(without.identify("Kale", "g").key).toBe("~cabbage|g");
   });
 });
+
+describe("wording that changes nothing", () => {
+  const names = ["large onion", "kumquat", "large kumquat", "beluga linsen", "beluga-linsen", "bohnen", "große bohnen", "beef"];
+  const canon = createCanonicaliser({ locale: "en", names });
+  const idOf = (name: string) => canon.identify(name, null).nameId;
+
+  it.each([
+    ["large onion", "~onion"],
+    ["minced garlic", "~garlic"],
+    ["kosher salt", "~salt"],
+    ["olive-oil", "~olive-oil"],
+    ["large kumquats", "kumquat"],
+    ["beluga-linsen", "beluga linsen"],
+    ["chopped tomatoes", "~chopped-tomatoes"],
+    // Not produce, a word that changes the purchase, or a name of its own.
+    ["minced beef", "minced beef"],
+    ["dried parsley", "dried parsley"],
+    ["große bohnen", "große bohnen"],
+  ])("counts %j as %j", (name, expected) => {
+    expect(idOf(name)).toBe(expected);
+  });
+
+  it("keeps a name nobody else uses as typed", () => {
+    expect(createCanonicaliser({ locale: "en", names: ["large quince"] }).identify("large quince", null).nameId).toBe("large quince");
+  });
+
+  it("joins two sizes of a name the dictionary does not have", () => {
+    const two = createCanonicaliser({ locale: "en", names: ["large quinces", "small quinces"] });
+    expect(two.identify("large quinces", null).key).toBe(two.identify("small quinces", null).key);
+  });
+
+  it("keeps a name the user lists separately, and what would fold into it", () => {
+    const kept = createCanonicaliser({ locale: "en", names, keepSeparate: ["large onion", "kumquat"] });
+    expect(kept.identify("large onion", null).nameId).toBe("large onion");
+    expect(kept.identify("large kumquat", null).nameId).toBe("large kumquat");
+  });
+
+  it("counts a garlic clove with a size word in cloves", () => {
+    expect(canon.identify("large garlic cloves", null).key).toBe("~garlic|clove");
+  });
+
+  it("finds the tick of a row stored under the longer name", () => {
+    expect(canon.keyOfStored("large onion|")).toBe("~onion|");
+  });
+
+  it("keeps a merge made for a sized name to that spelling", () => {
+    const merged = createCanonicaliser({ locale: "en", rules: [rule("small tomatoes", "~passata")] });
+    expect(merged.identify("small tomatoes", null).nameId).toBe("~passata");
+    expect(merged.identify("tomatoes", null).nameId).toBe("~tomato");
+  });
+
+  it("applies a merge of the plain name to the sized one", () => {
+    const merged = createCanonicaliser({ locale: "en", rules: [rule("onion", "~shallot")] });
+    expect(merged.identify("large onion", null).nameId).toBe("~shallot");
+  });
+
+  it("sends a merge into a sized name where that name is counted now", () => {
+    const merged = createCanonicaliser({ locale: "en", rules: [rule("leek", "large onion")] });
+    expect(merged.identify("leek", null).nameId).toBe("~onion");
+    expect(merged.identify("onion", null).nameId).toBe("~onion");
+  });
+});
+
+describe("wording and what the user saved", () => {
+  it("lists another spelling apart from a dictionary name kept on its own line", () => {
+    const canon = createCanonicaliser({ locale: "en", names: ["olive oil", "olive-oil"], keepSeparate: ["olive oil"] });
+    expect(canon.identify("olive-oil", null).key).not.toBe(canon.identify("olive oil", null).key);
+  });
+
+  it.each([
+    ["kosher salt", "salt"],
+    ["beluga-linsen", "beluga linsen"],
+  ])("keeps a merge made for %j from moving %j", (from, plain) => {
+    const canon = createCanonicaliser({ locale: "en", names: [from, plain], rules: [rule(from, "sea salt")] });
+    expect(canon.identify(from, null).nameId).toBe("sea salt");
+    expect(canon.identify(plain, null).nameId).not.toBe("sea salt");
+  });
+
+  it("follows a chain of merges through a sized name", () => {
+    const canon = createCanonicaliser({ locale: "en", rules: [rule("leek", "large onion"), rule("large onion", "~shallot")] });
+    expect(canon.identify("leek", null).nameId).toBe("~shallot");
+  });
+
+  it.each([
+    ["minced garlic", "garlic"],
+    ["salt to taste", "salz"],
+    ["kosher salt", "salt"],
+    ["large onion", "zwiebel"],
+  ])("lets a staple %j cover %j", (staple, name) => {
+    expect(en.aliases(staple)).toEqual(expect.arrayContaining([staple, name]));
+  });
+
+  it("lets a staple cover the other spelling on the list", () => {
+    const canon = createCanonicaliser({ locale: "en", names: ["beluga linsen", "beluga-linsen"] });
+    expect(canon.aliases("beluga-linsen")).toContain("beluga linsen");
+  });
+
+  it("does not send a name to another spelling that is kept on its own line", () => {
+    // Two sizes make "beluga linsen" count as a name on the list, although that spelling is kept apart.
+    const names = ["large beluga linsen", "small beluga linsen", "beluga-linsen"];
+    const canon = createCanonicaliser({ locale: "en", names, keepSeparate: ["beluga linsen"] });
+    expect(canon.identify("beluga-linsen", null).nameId).toBe("beluga-linsen");
+  });
+});

@@ -14,6 +14,9 @@ lowercase), so the case-sensitive unique index means one staple per name. `MAX_S
 
 `splitStaples(lines, staples)` in `lib/pantry.ts` (safe for client code) returns the lines to show and the hidden ones:
 
+The staples are passed through `canon.aliases()`: the name, the plain name it counts as (without size, preparation and filler
+words, see [Grocery merge](grocery-merge.md)) and that name's dictionary spellings.
+
 - A line is hidden when its label, normalised, is a staple. The unit is not part of the comparison, so every "salt" line is
   hidden whatever its unit, and a line is never hidden by a part of its name.
 - Lines with `manual: true` (added by hand) are never hidden, nor is a derived line with `handAdded: true`: the page shows a
