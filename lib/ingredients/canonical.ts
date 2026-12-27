@@ -4,7 +4,9 @@
  *
  * A line's key is `<name id>|<unit id>`:
  * - The name id is `~<group>` for a name in the dictionary (`names.ts`, so "Tomaten" and "tomatoes" are `~tomato`),
- *   else the typed name trimmed and lowercased. A name that is a regular plural of another name on the list
+ *   else the typed name trimmed and lowercased. Size and filler words ("large onion"), preparation words on produce
+ *   ("minced garlic") and other spellings ("beluga-linsen") count as the plain name when that name is known
+ *   (`wording.ts`). A name that is a regular plural of another name on the list
  *   ("shallots" with "shallot", `plurals.ts`) is that name. A name the user wants kept on its own line
  *   (`keepSeparate`) is neither. The user's merge rules (`MergeRule`, stored in the database) are
  *   applied on top, so a merged name ends up as the name it was merged into.
@@ -20,6 +22,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { type Measure, MEASURES } from "@/lib/ingredients/measures";
 import { type NameGroup, NAME_GROUPS } from "@/lib/ingredients/names";
 import { singularCandidates } from "@/lib/ingredients/plurals";
+import { createPlainName } from "@/lib/ingredients/plain-name";
 
 /** A merge the user made: lines named `from` are listed as `to`. Both are name ids. */
 export type MergeRule = { from: string; to: string; fromLabel: string; toLabel: string };
@@ -41,7 +44,7 @@ export type Canonicaliser = {
   keyOfStored(key: string): string;
   /** The name to show for a name id, in the page's language, or null to show the name as typed. */
   nameLabel(nameId: string): string | null;
-  /** Every spelling of the name in the dictionary (the name alone when it is not there). */
+  /** The name, the plain name it counts as, and every spelling of that one in the dictionary. */
   aliases(name: string): string[];
   /** The amount to show for a line summed in its base unit. */
   amount(line: { unitId: string; ownUnitIds: ReadonlySet<string>; quantity: number | null; typedUnit: string | null }): {
@@ -64,6 +67,7 @@ const groupById = new Map<string, NameGroup>(NAME_GROUPS.map((group) => [group.i
 const groupByName = new Map<string, NameGroup>(
   NAME_GROUPS.flatMap((group) => [...group.en, ...group.de].map((name) => [normalizeName(name), group] as const)),
 );
+const groupIdByName = new Map([...groupByName].map(([name, group]) => [name, group.id]));
 const measureById = new Map<string, Measure>(MEASURES.map((measure) => [measure.id, measure]));
 const measureByName = new Map<string, Measure>(
   MEASURES.flatMap((measure) => [...measure.en, ...measure.de].map((name) => [normalizeName(name), measure] as const)),
@@ -123,14 +127,15 @@ export type CanonicaliserOptions = {
 };
 
 export function createCanonicaliser({ locale, rules = [], names = [], keepSeparate = [] }: CanonicaliserOptions): Canonicaliser {
-  const present = new Set([...names].map(normalizeName));
   const separate = new Set([...keepSeparate].map(normalizeName));
+  const typed = [...names].map(normalizeName).filter((name) => !separate.has(name));
+  const { plainName, joinedByWording, present } = createPlainName({ dictionary: groupIdByName, typed, separate });
 
   /** The name id of a typed name, before the merge rules: its dictionary group, its singular on the list, or itself. */
   const baseId = (name: string): string => {
-    const own = normalizeName(name);
+    const own = plainName(normalizeName(name));
     if (separate.has(own)) return own;
-    if (groupByName.has(own)) return baseNameId(name);
+    if (groupByName.has(own)) return baseNameId(own);
     const singular = singularCandidates(own).find((form) => present.has(form) && !separate.has(form));
     return singular ? baseNameId(singular) : own;
   };
@@ -142,13 +147,21 @@ export function createCanonicaliser({ locale, rules = [], names = [], keepSepara
     (quantity !== null && quantity !== 1 && measure.plural?.[locale]) || firstName(measure, locale);
 
   // A rule made for "shallots" still applies when the page counts that name as "shallot".
-  const ruleByFrom = new Map(rules.map((rule) => [baseId(rule.from), rule]));
+  // One made for a name that is only now joined with the plain one ("small tomatoes") stays with that spelling, or it
+  // would send every tomato. A merge into such a name goes to where it is counted now, unless it is merged on itself.
+  const ruledNames = new Set(rules.map((rule) => rule.from));
+  const ruleByFrom = new Map(
+    rules.map((rule) => [
+      joinedByWording(rule.from) ? rule.from : baseId(rule.from),
+      { ...rule, to: joinedByWording(rule.to) && !ruledNames.has(rule.to) ? baseId(rule.to) : rule.to },
+    ]),
+  );
 
   const identify: Canonicaliser["identify"] = (name, unit) => {
     const own = normalizeName(name);
-    const group = separate.has(own) ? undefined : groupByName.get(own);
+    const group = separate.has(own) ? undefined : groupByName.get(plainName(own));
     // A name the user keeps on its own line is not sent anywhere by a merge either.
-    const nameId = separate.has(own) ? own : followRules(baseId(name), ruleByFrom);
+    const nameId = separate.has(own) ? own : followRules(ruleByFrom.has(own) && joinedByWording(own) ? own : baseId(name), ruleByFrom);
     const unitSource = normalizeName(unit ?? "") || group?.impliesUnit || "";
     const measure = measureByName.get(unitSource);
     const ownUnitId = measure?.id ?? unitSource;
@@ -170,8 +183,10 @@ export function createCanonicaliser({ locale, rules = [], names = [], keepSepara
     },
 
     aliases(name) {
-      const group = groupByName.get(normalizeName(name));
-      return group ? [...group.en, ...group.de].map(normalizeName) : [normalizeName(name)];
+      const own = normalizeName(name);
+      const plain = plainName(own);
+      const group = groupByName.get(plain);
+      return [...new Set([own, plain, ...(group ? [...group.en, ...group.de].map(normalizeName) : [])])];
     },
 
     amount({ unitId, ownUnitIds, quantity, typedUnit }) {

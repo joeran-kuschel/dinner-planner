@@ -530,3 +530,21 @@ describe("aggregateIngredients: the spellings a line combines", () => {
     ]);
   });
 });
+
+describe("aggregateIngredients: names that differ only in wording", () => {
+  it("adds them up and lists the spellings", () => {
+    const meals = [meal("Soup", [ing("large onion", 1, ""), ing("große Zwiebel", 1, "")]), meal("Stew", [ing("onion", 2, "")])];
+    const lines = aggregateIngredients(meals, createCanonicaliser({ locale: "en", names: ["large onion", "große Zwiebel", "onion"] }));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ label: "Onion", quantity: 4, parts: ["large onion", "große Zwiebel", "onion"] });
+  });
+
+  it("names a line nobody typed plainly after its shortest spelling, whatever the order", () => {
+    const names = ["medium kumquats", "big kumquats"];
+    const canon = createCanonicaliser({ locale: "en", names });
+    for (const order of [names, [...names].reverse()]) {
+      const lines = aggregateIngredients([meal("Jam", order.map((name) => ing(name, 1, "")))], canon);
+      expect(lines.map((line) => line.label)).toEqual(["big kumquats"]);
+    }
+  });
+});

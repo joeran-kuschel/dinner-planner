@@ -741,6 +741,19 @@ describe("addGroceryExtra and the plural fold", () => {
   });
 });
 
+describe("addGroceryExtra and names that differ only in wording", () => {
+  const add = (label: string, quantity: string) => addGroceryExtra(formData({ weekStart: dayKey(WEEK), label, quantity }));
+
+  it("keeps one entry per line: the same thing in other words updates it", async () => {
+    await add("large onion", "3");
+    await add("small onion", "2");
+
+    const rows = await entries();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ key: "~onion|", label: "small onion", quantity: 2 });
+  });
+});
+
 describe("addGroceryExtra and the names kept apart", () => {
   it("stores the key of the name as typed for a name that is kept on its own line", async () => {
     await keep({ label: "Tomaten" });

@@ -167,7 +167,8 @@ export function aggregateIngredients(
       ...line,
       // A name the dictionary or a merge names keeps that name; otherwise the spelling the line is counted under
       // (the singular of "shallots" and "shallot"), so the label does not depend on which recipe comes first.
-      label: canon.nameLabel(nameId) ?? spellings.get(nameId) ?? line.label,
+      // When nobody typed the plain name ("large prawns" and "small prawns"), the shortest spelling stands for the line.
+      label: canon.nameLabel(nameId) ?? spellings.get(nameId) ?? [...spellings.values()].sort((a, b) => a.length - b.length || a.localeCompare(b))[0] ?? line.label,
       ...(spellings.size > 1 ? { parts: [...spellings.values()] } : {}),
       // Decided last, on the merged total in the base unit, so two small parts of one ingredient still add up.
       small: isSmallAmount(unitId, line.quantity),

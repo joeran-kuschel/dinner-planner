@@ -23,7 +23,7 @@ export const NAME_GROUPS: readonly NameGroup[] = [
   { id: "garlic", en: ["garlic"], de: ["Knoblauch"] },
   // = garlic with unit clove/Zehe
   { id: "garlic-clove", en: ["garlic clove", "garlic cloves", "clove of garlic"], de: ["Knoblauchzehe", "Knoblauchzehen"], impliesGroup: "garlic", impliesUnit: "clove" },
-  { id: "salt", en: ["salt"], de: ["Salz"] },
+  { id: "salt", en: ["salt", "kosher salt"], de: ["Salz"] },
   { id: "pepper", en: ["pepper", "black pepper"], de: ["Pfeffer", "schwarzer Pfeffer"] },
   // whole, not ground pepper
   { id: "peppercorns", en: ["black peppercorns", "peppercorns"], de: ["schwarze Pfefferkörner", "Pfefferkörner"] },
