@@ -35,6 +35,7 @@ starts with that day. How to write an entry and cut a release: [documentation/ba
 
 ### Changed
 
+- Tooling: the code checker (ESLint) is updated from version 9, which is no longer supported, to version 10 ([#122](https://github.com/joeran-kuschel/dinner-planner/issues/122)).
 - Tooling: the end-to-end tests run side by side, each worker with a server and a database schema of its own: 233 tests take about 50 seconds instead of 147 on a 14-core Mac, with two workers on GitHub ([#117](https://github.com/joeran-kuschel/dinner-planner/issues/117)).
 - Tooling: the end-to-end suite is about a quarter faster (103 of its 336 tests were removed because a unit, component or other end-to-end test already checks the same), and the check leaves out four slow script tests unless a file they guard changed ([#117](https://github.com/joeran-kuschel/dinner-planner/issues/117)).
 - Tooling: the grocery list's shop sections are now rows in the database instead of being fixed in the code, the first step toward sections you can add, rename and move; nothing changes on screen, every ingredient and list entry stays in its section ([#29](https://github.com/joeran-kuschel/dinner-planner/issues/29), stage 1).
